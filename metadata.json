@@ -1,0 +1,6 @@
+{
+  "name": "StokKu",
+  "description": "Aplikasi manajemen stok barang untuk mencatat inventaris, riwayat keluar-masuk stok, dan peringatan stok menipis secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

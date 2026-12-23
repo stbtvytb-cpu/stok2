@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">StokKu</string>
+    <string name="auth_tagline">Kelola Stok Barang Lebih Rapi</string>
+    <string name="auth_subtitle">Pantau jumlah stok, catat barang masuk &amp; keluar, dan terima peringatan stok menipis secara real-time di cloud.</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_catalog">Barang</string>
+    <string name="nav_production">Bahan Jadi</string>
+    <string name="nav_sales">Penjualan</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="nav_profile">Profil</string>
+    <string name="add_item">Tambah Barang</string>
+    <string name="search_placeholder">Cari nama barang atau SKU...</string>
+    <string name="empty_items_title">Belum Ada Barang di Gudang</string>
+    <string name="empty_items_desc">Ketuk tombol Tambah Barang di bawah untuk mulai mencatat stok inventaris Anda.</string>
+    <string name="empty_history_title">Belum Ada Riwayat Mutasi</string>
+    <string name="empty_history_desc">Setiap penambahan, pengurangan, atau penyesuaian stok akan tercatat otomatis di sini.</string>
+    <string name="empty_sales_title">Belum Ada Penjualan</string>
+    <string name="empty_sales_desc">Tekan tombol Tambah Penjualan untuk mencatat penjualan bahan jadi.</string>
+    <string name="use_offline_mode">Gunakan Mode Offline</string>
+    <string name="offline_mode_label">Mode Offline</string>
+</resources>

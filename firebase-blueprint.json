@@ -1,0 +1,194 @@
+{
+  "entities": {
+    "StockItem": {
+      "title": "StockItem",
+      "description": "Barang atau produk yang dikelola dalam inventaris pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik barang dari Firebase Auth."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama barang (1-100 karakter)."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Kode SKU atau barcode barang (0-40 karakter)."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Jumlah stok saat ini (>= 0)."
+        },
+        "extraKg": {
+          "type": "integer",
+          "description": "Penambahan stok dalam kilogram (>= 0)."
+        },
+        "minStock": {
+          "type": "integer",
+          "description": "Batas minimum stok sebelum peringatan stok menipis (>= 0)."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Harga satuan dalam Rupiah (>= 0)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan barang (0-300 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen (wajib FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen (wajib FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "sku",
+        "quantity",
+        "minStock",
+        "price",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Catatan mutasi stok masuk, keluar, atau penyesuaian.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik mutasi stok."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "ID dokumen StockItem terkait."
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Snapshot nama barang saat mutasi terjadi."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "IN",
+            "OUT",
+            "ADJUST"
+          ],
+          "description": "Jenis mutasi: stok masuk, keluar, atau penyesuaian."
+        },
+        "delta": {
+          "type": "integer",
+          "description": "Perubahan jumlah stok (positif atau negatif, bukan 0)."
+        },
+        "previousQty": {
+          "type": "integer",
+          "description": "Jumlah stok sebelum mutasi (>= 0)."
+        },
+        "newQty": {
+          "type": "integer",
+          "description": "Jumlah stok setelah mutasi (previousQty + delta >= 0)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Keterangan mutasi stok (0-250 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan mutasi (wajib FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "itemId",
+        "itemName",
+        "type",
+        "delta",
+        "previousQty",
+        "newQty",
+        "note",
+        "createdAt"
+      ]
+    },
+    "SaleRecord": {
+      "title": "SaleRecord",
+      "description": "Catatan penjualan bahan jadi milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik transaksi penjualan."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "ID dokumen bahan jadi pada koleksi items."
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Nama bahan jadi yang dijual (1-100 karakter)."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Jumlah unit bahan jadi yang terjual (>= 1)."
+        },
+        "unitPrice": {
+          "type": "integer",
+          "description": "Harga jual satuan dalam Rupiah (>= 0)."
+        },
+        "totalPrice": {
+          "type": "integer",
+          "description": "Total harga penjualan (quantity * unitPrice)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Catatan pembeli atau keterangan penjualan (0-250 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan penjualan (wajib FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "itemId",
+        "itemName",
+        "quantity",
+        "unitPrice",
+        "totalPrice",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/items/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/StockItem"
+      },
+      "description": "Koleksi barang inventaris milik pengguna."
+    },
+    "/users/{userId}/movements/{movementId}": {
+      "schema": {
+        "$ref": "#/entities/StockMovement"
+      },
+      "description": "Riwayat mutasi keluar-masuk stok milik pengguna."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": {
+        "$ref": "#/entities/SaleRecord"
+      },
+      "description": "Riwayat penjualan bahan jadi milik pengguna."
+    }
+  }
+}

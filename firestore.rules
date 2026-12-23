@@ -1,0 +1,207 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidStockItem(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'name', 'sku',
+               'quantity', 'minStock', 'price', 'notes',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'name', 'sku',
+               'quantity', 'extraKg', 'minStock', 'price', 'notes',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.userId == userId &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 100 &&
+             data.sku is string &&
+             data.sku.size() <= 40 &&
+             data.quantity is int &&
+             data.quantity >= 0 &&
+             data.quantity <= 10000000 &&
+             (!('extraKg' in data.keys()) || (
+               data.extraKg is int &&
+               data.extraKg >= 0 &&
+               data.extraKg <= 10000000
+             )) &&
+             data.minStock is int &&
+             data.minStock >= 0 &&
+             data.minStock <= 1000000 &&
+             data.price is int &&
+             data.price >= 0 &&
+             data.price <= 100000000000 &&
+             data.notes is string &&
+             data.notes.size() <= 300 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidStockMovement(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'itemId', 'itemName', 'type',
+               'delta', 'previousQty', 'newQty', 'note', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'itemId', 'itemName', 'type',
+               'delta', 'previousQty', 'newQty', 'note', 'createdAt'
+             ]) &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.userId == userId &&
+             isValidId(data.itemId) &&
+             data.itemName is string &&
+             data.itemName.size() >= 1 &&
+             data.itemName.size() <= 100 &&
+             data.type is string &&
+             data.type in ['IN', 'OUT', 'ADJUST'] &&
+             data.delta is int &&
+             (data.delta != 0 || (data.type == 'OUT' && data.note.size() > 0)) &&
+             data.delta >= -10000000 &&
+             data.delta <= 10000000 &&
+             data.previousQty is int &&
+             data.previousQty >= 0 &&
+             data.previousQty <= 10000000 &&
+             data.newQty is int &&
+             data.newQty >= 0 &&
+             data.newQty <= 10000000 &&
+             data.newQty == data.previousQty + data.delta &&
+             data.note is string &&
+             data.note.size() <= 250 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidSaleRecord(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'itemId', 'itemName', 'quantity',
+               'unitPrice', 'totalPrice', 'note', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'itemId', 'itemName', 'quantity',
+               'unitPrice', 'totalPrice', 'note', 'createdAt'
+             ]) &&
+             data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.userId == userId &&
+             isValidId(data.itemId) &&
+             data.itemName is string &&
+             data.itemName.size() >= 1 &&
+             data.itemName.size() <= 100 &&
+             data.quantity is int &&
+             data.quantity >= 1 &&
+             data.quantity <= 10000000 &&
+             data.unitPrice is int &&
+             data.unitPrice >= 0 &&
+             data.unitPrice <= 100000000000 &&
+             data.totalPrice is int &&
+             data.totalPrice >= 0 &&
+             data.totalPrice == data.quantity * data.unitPrice &&
+             data.note is string &&
+             data.note.size() <= 250 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    // --- USER-SCOPED COLLECTIONS ---
+    match /users/{userId} {
+      // No profile PII doc required; deny direct access at user root
+      allow read, write: if false;
+
+      match /items/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidStockItem(incoming(), userId) &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidStockItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt <= request.time &&
+                         (
+                           // Action: Edit item details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'sku', 'minStock', 'price', 'notes', 'updatedAt'
+                           ]) ||
+                           // Action: Adjust stock quantity and/or extraKg
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'quantity', 'extraKg', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /movements/{movementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(movementId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         isValidStockMovement(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId));
+
+        // Audit trail is immutable once created
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /sales/{saleId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(saleId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         isValidSaleRecord(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId));
+
+        // Sales record is immutable once created
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(saleId);
+      }
+    }
+  }
+}
